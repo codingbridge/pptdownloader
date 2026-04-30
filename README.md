@@ -1,67 +1,176 @@
 # Auto PPT Downloader
 
-A Python script that automatically finds, downloads, and opens the latest PowerPoint presentation from a specific Google Drive folder based on keywords.
+A Python-based automation tool that retrieves and opens the latest PowerPoint presentation from a specified Google Drive folder based on defined keywords.
 
-## The Challenge & Solution
+Designed for real-world usage in church media workflows, this project eliminates repetitive manual steps and ensures presentations are always ready on time.
 
-As a church media team, we need to download weekly presentation slides from Google Drive and display them on the screen.
+---
 
-Previously, this was a tedious, manual process: 
-1. Open a browser and log in to Google Drive.
-2. Navigate through folders to find the right directory.
-3. Search for and select the correct presentation file.
-4. Download the file to a local folder.
-5. Close the browser, navigate to the local folder, and double-click to open it.
+## 🚀 Overview
 
-**The Solution:** Using Python and the Google Drive API, we've automated this entire workflow. Now, a single click automatically finds the latest presentation, downloads it, and opens it directly on the screen—saving valuable time and eliminating manual errors before the service!
+This tool automates the process of locating, downloading, and opening weekly presentation slides stored in Google Drive.
 
-## Features
+Instead of manually navigating through folders and downloading files, a single command performs the entire workflow—reducing setup time and minimizing human error before services.
 
-- **Google Drive Integration**: Authenticates and connects securely to Google Drive via the official API.
-- **Smart Search**: Finds the most recently modified `.pptx` file in a specified folder that matches your given keywords.
-- **Auto-Download & Open**: Downloads the file to your local machine and automatically opens it using your system's default presentation viewer.
-- **Cross-Platform**: Supports Windows, macOS, and Linux for automatically opening the downloaded file.
+---
 
-## Prerequisites
+## ✨ Features
 
-- Python 3.6 or higher
-- A Google Cloud Platform project with the **Google Drive API** enabled.
-- OAuth 2.0 Client ID credentials.
+- **Google Drive Integration**  
+  Secure authentication using the official Google Drive API (OAuth 2.0)
 
-## Setup Instructions
+- **Smart File Selection**  
+  Automatically identifies the most recently modified `.pptx` file matching specified keywords
 
-1. **Install Dependencies**
-   Install the required Google API Python libraries by running:
-   ```bash
-   pip install google-api-python-client google-auth-httplib2 google-auth-oauthlib
-   ```
+- **Auto Download & Launch**  
+  Downloads the file locally and opens it using the system's default application
 
-2. **Add Your Credentials**
-   - Go to your Google Cloud Console.
-   - Enable the Google Drive API.
-   - Create OAuth 2.0 Client ID credentials (choose "Desktop app").
-   - Download the JSON file, rename it to `credentials.json`, and place it in the root directory of this project.
+- **Cross-Platform Support**  
+  Works on macOS, Windows, and Linux
 
-3. **Configure the Script**
-   Open `auto_download_ppt.py` and modify the following variables to suit your needs:
-   - `KEYWORDS` (Line 18): The keywords the script should look for in the file name.
-   - `DOWNLOAD_FOLDER` (Line 19): The local path where the presentations should be saved.
-   - `FOLDER_ID` (Line 46): The ID of the specific Google Drive folder you want to search. You can find this in the URL when viewing the folder in your browser.
+---
 
-## Usage
+## 🧱 Tech Stack
 
-You can run the script directly using Python:
+- **Language:** Python 3
+- **APIs:** Google Drive API
+- **Auth:** OAuth 2.0
+- **Libraries:**
+  - google-api-python-client
+  - google-auth-httplib2
+  - google-auth-oauthlib
+
+---
+
+## 📁 Project Structure
+
+```
+.
+├── auto_download_ppt.py     # Main script
+├── run_ppt.command         # macOS/Linux shortcut script
+├── run_ppt_windows.bat     # Windows shortcut script
+├── credentials.json        # OAuth credentials (not committed)
+├── token.pickle            # Stored auth token (generated)
+└── README.md
+```
+
+---
+
+## ⚙️ Setup
+
+### 1. Install Dependencies
+
+```bash
+pip install google-api-python-client google-auth-httplib2 google-auth-oauthlib
+```
+
+---
+
+### 2. Configure Google Drive API
+
+1. Go to Google Cloud Console  
+2. Enable **Google Drive API**  
+3. Create OAuth 2.0 Client ID credentials (Desktop App)  
+4. Download and rename the file to:
+
+```
+credentials.json
+```
+
+5. Place it in the project root directory
+
+---
+
+### 3. Configure Script
+
+Edit `auto_download_ppt.py`:
+
+- `KEYWORDS` → keywords to match file names  
+- `DOWNLOAD_FOLDER` → local save path  
+- `FOLDER_ID` → target Google Drive folder ID  
+
+---
+
+## ▶️ Usage
+
+Run directly:
+
 ```bash
 python auto_download_ppt.py
 ```
 
-Alternatively, you can use the provided shortcut scripts:
-- **macOS/Linux**: Run `./run_ppt.command`
-- **Windows**: Run `run_ppt_windows_bat` (make sure to rename it to `.bat` if necessary)
+Or use shortcuts:
 
-### First Run Authentication
-The very first time you run the script, a browser window will open asking you to log in to your Google Account and grant read permissions to your Google Drive. 
-Once approved, a `token.pickle` file will be generated in your project folder, allowing the script to authenticate automatically on future runs without opening the browser.
+- macOS/Linux:
+```bash
+./run_ppt.command
+```
 
-## Note
-Ensure your `.gitignore` is properly configured (which should exclude `credentials.json` and `token.pickle`) before pushing to any public repository to keep your Google Drive access secure.
+- Windows:
+```bash
+run_ppt_windows.bat
+```
+
+---
+
+## 🔐 First-Time Authentication
+
+On first run:
+- A browser window will open
+- Log in to your Google account
+- Grant Drive access permissions
+
+After authentication:
+- A `token.pickle` file will be created
+- Future runs will not require login
+
+---
+
+## 🔒 Security Notes
+
+- Do NOT commit:
+  - `credentials.json`
+  - `token.pickle`
+
+- Add to `.gitignore`:
+
+```
+credentials.json
+token.pickle
+```
+
+- This project is intended for **personal or internal use**  
+- For production use, consider enhanced credential management
+
+---
+
+## 📈 Future Improvements
+
+- Support multiple folders / fallback search
+- Add CLI arguments instead of hardcoded config
+- Logging and error handling improvements
+- GUI version for non-technical users
+- Integration with scheduling tools
+
+---
+
+## 🎯 Use Cases
+
+- Church media teams
+- Weekly presentation workflows
+- Any repetitive file retrieval from Google Drive
+
+---
+
+## 🤝 Contributing
+
+Contributions are welcome!  
+Feel free to open issues or submit pull requests.
+
+---
+
+## 📄 License
+
+MIT License (or your preferred license)
+
+
