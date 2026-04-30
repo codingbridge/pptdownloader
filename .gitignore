@@ -1,0 +1,20 @@
+# System files
+.DS_Store
+
+# Python virtual environment
+venv/
+
+# Sensitive credentials and tokens
+credentials.json
+token.pickle
+
+# Downloaded presentation files
+WeeklyPPT/
+
+# Python cache and compiled files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Environment variables
+.env
