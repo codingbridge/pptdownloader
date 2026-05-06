@@ -2,6 +2,7 @@ import os
 import io
 import pickle
 import subprocess
+import re
 from datetime import datetime
 import platform
 
@@ -24,6 +25,18 @@ SCOPES = ['https://www.googleapis.com/auth/drive.readonly']
 
 KEYWORDS = ["chin","chinese"]   # 🔥 你的关键词
 DOWNLOAD_FOLDER = r"/Users/yongyiwang/Projects/pptdownloader/WeeklyPPT"    # 下载目录
+
+def normalize_filename(filename):
+    """
+    Remove spaces and non-English characters from the filename.
+    Keeps only alphanumeric characters and the extension.
+    """
+    name, ext = os.path.splitext(filename)
+    # Remove everything except a-z, A-Z, 0-9
+    name = re.sub(r'[^a-zA-Z0-9]', '', name)
+    if not name:
+        name = "downloaded_file"
+    return name + ext
 
 # ======================
 # 认证
@@ -92,17 +105,31 @@ def download_file(service, file):
         os.makedirs(DOWNLOAD_FOLDER)
 
     file_path = os.path.join(DOWNLOAD_FOLDER, file['name'])
-
     request = service.files().get_media(fileId=file['id'])
-    fh = io.FileIO(file_path, 'wb')
-    downloader = MediaIoBaseDownload(fh, request)
-
-    done = False
-    while not done:
-        status, done = downloader.next_chunk()
-        print(f"⬇️ 下载中: {int(status.progress() * 100)}%")
+    
+    # Use 'with' to ensure the file handle is closed before renaming
+    with io.FileIO(file_path, 'wb') as fh:
+        downloader = MediaIoBaseDownload(fh, request)
+        done = False
+        while not done:
+            status, done = downloader.next_chunk()
+            print(f"⬇️ 下载中: {int(status.progress() * 100)}%")
 
     print(f"✅ 下载完成: {file_path}")
+
+    # Normalize ONLY the filename part, not the entire path
+    dir_name = os.path.dirname(file_path)
+    old_name = os.path.basename(file_path)
+    new_name = normalize_filename(old_name)
+    new_file_path = os.path.join(dir_name, new_name)
+
+    if file_path != new_file_path:
+        if os.path.exists(new_file_path):
+            os.remove(new_file_path)
+        os.rename(file_path, new_file_path)
+        print(f"✅ 重命名为: {new_file_path}")
+        return new_file_path
+        
     return file_path
 
 
@@ -114,7 +141,7 @@ def open_ppt(file_path):
     system = platform.system()
 
     if system == "Windows":
-        subprocess.Popen(['start', file_path], shell=True)
+        subprocess.Popen(['start powerpnt /s ', file_path], shell=True)
     elif system == "Darwin":  # macOS
         subprocess.Popen(['open', file_path])
     else:  # Linux
@@ -168,6 +195,7 @@ def main():
     file = find_latest_pptx_file(service)
     if file:
         path = download_file(service, file)
+
     else:
         # 2. 如果没有 PPTX，则查找 PDF 并转换
         print("ℹ️ 未找到 PPTX，正在查找 PDF...")
