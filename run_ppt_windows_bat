@@ -4,4 +4,4 @@ cd /d C:\Users\你的用户名\pptdownloader
 call venv\Scripts\activate
 python auto_download_ppt.py
 
-pause
+exit

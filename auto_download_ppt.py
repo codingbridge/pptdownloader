@@ -10,12 +10,19 @@ from googleapiclient.http import MediaIoBaseDownload
 from google_auth_oauthlib.flow import InstalledAppFlow
 from google.auth.transport.requests import Request
 
+import webbrowser
+import time 
+import pyautogui
+import fitz  # PyMuPDF
+from pptx import Presentation
+from pptx.util import Inches
+
 # ======================
 # 配置区（你只需要改这里）
 # ======================
 SCOPES = ['https://www.googleapis.com/auth/drive.readonly']
 
-KEYWORDS = ["chin","pptx"]   # 🔥 你的关键词
+KEYWORDS = ["chin","chinese"]   # 🔥 你的关键词
 DOWNLOAD_FOLDER = r"/Users/yongyiwang/Projects/pptdownloader/WeeklyPPT"    # 下载目录
 
 # ======================
@@ -42,15 +49,22 @@ def authenticate():
 # ======================
 # 找最新文件
 # ======================
-def find_latest_file(service):
+def find_latest_pdf_file(service):
+    return find_latest_file(service, mime_type='application/pdf')
+
+
+def find_latest_pptx_file(service):
+    return find_latest_file(service, mime_type='application/vnd.openxmlformats-officedocument.presentationml.presentation')
+
+
+def find_latest_file(service, mime_type):
     FOLDER_ID = "1KOApbFcXt-k2I3DoPz44uumle_Lfld6Q"
 
-    query = f"'{FOLDER_ID}' in parents"
+    query = f"'{FOLDER_ID}' in parents and mimeType='{mime_type}'"
 
-    for kw in KEYWORDS:
-        query += f" and name contains '{kw}'"
-
-    query += " and mimeType='application/vnd.openxmlformats-officedocument.presentationml.presentation'"
+    if KEYWORDS:
+        kw_filter = " or ".join([f"name contains '{kw}'" for kw in KEYWORDS])
+        query += f" and ({kw_filter})"
 
     results = service.files().list(
         q=query,
@@ -106,6 +120,42 @@ def open_ppt(file_path):
     else:  # Linux
         subprocess.Popen(['xdg-open', file_path])
 
+def open_chrome(url):
+    webbrowser.open(url)
+    time.sleep(2)
+    pyautogui.press('f11')
+
+def convert_pdf_to_pptx(pdf_path):
+    print(f"🔄 正在将 PDF 转换为 PPTX: {pdf_path}")
+    pptx_path = pdf_path.rsplit('.', 1)[0] + '.pptx'
+    
+    doc = fitz.open(pdf_path)
+    prs = Presentation()
+    
+    if len(doc) > 0:
+        # 尝试匹配第一页的比例
+        page_rect = doc[0].rect
+        prs.slide_width = Inches(page_rect.width / 72)
+        prs.slide_height = Inches(page_rect.height / 72)
+    
+    for page in doc:
+        # 将 PDF 页面渲染为图片 (使用 2 倍缩放提高清晰度)
+        pix = page.get_pixmap(matrix=fitz.Matrix(2, 2))
+        img_data = pix.tobytes("png")
+        img_stream = io.BytesIO(img_data)
+        
+        # 添加空白布局的幻灯片
+        # layout 6 通常是空白布局
+        slide_layout = prs.slide_layouts[6] 
+        slide = prs.slides.add_slide(slide_layout)
+        
+        # 将图片添加到幻灯片并铺满
+        slide.shapes.add_picture(img_stream, 0, 0, width=prs.slide_width, height=prs.slide_height)
+        
+    prs.save(pptx_path)
+    doc.close()
+    print(f"✅ 转换完成: {pptx_path}")
+    return pptx_path
 
 # ======================
 # 主流程
@@ -114,12 +164,30 @@ def main():
     creds = authenticate()
     service = build('drive', 'v3', credentials=creds)
 
-    file = find_latest_file(service)
-    if not file:
+    # 1. 优先尝试查找 PPTX
+    file = find_latest_pptx_file(service)
+    if file:
+        path = download_file(service, file)
+    else:
+        # 2. 如果没有 PPTX，则查找 PDF 并转换
+        print("ℹ️ 未找到 PPTX，正在查找 PDF...")
+        file = find_latest_pdf_file(service)
+        if file:
+            pdf_path = download_file(service, file)
+            path = convert_pdf_to_pptx(pdf_path)
+        else:
+            print("❌ 既没找到 PPTX 也没找到 PDF")
+            return
+
+    # 3. 打开文件
+    if path and os.path.exists(path):
+        open_ppt(path)
+    else:
+        print("❌ 文件路径无效")
         return
 
-    path = download_file(service, file)
-    open_ppt(path)
+    time.sleep(3)
+    open_chrome("https://tca.to/newhymn/display.html")
 
 
 if __name__ == '__main__':
