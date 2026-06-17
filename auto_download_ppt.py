@@ -1,3 +1,5 @@
+from PIL import GimpGradientFile
+import shutil
 import os
 import io
 import pickle
@@ -100,6 +102,53 @@ def find_latest_file(service, mime_type):
 # ======================
 # 下载文件
 # ======================
+def get_file_by_name(service, name):
+    FOLDER_ID = "1KOApbFcXt-k2I3DoPz44uumle_Lfld6Q"
+
+    query = f"'{FOLDER_ID}' in parents and name = '{name}'"
+
+    results = service.files().list(
+        q=query,
+        orderBy="modifiedTime desc",
+        pageSize=1,
+        fields="files(id, name, modifiedTime)"
+    ).execute()
+
+    files = results.get('files', [])
+
+    if not files:
+        print("❌ 没找到文件")
+        return None
+
+    file = files[0]
+    print(f"✅ 找到: {file['name']}")
+
+    return file
+
+def download_html_file(service, file):
+    if not os.path.exists(DOWNLOAD_FOLDER):
+        os.makedirs(DOWNLOAD_FOLDER)
+
+    file_path = os.path.join(DOWNLOAD_FOLDER, file['name'])
+    request = service.files().get_media(fileId=file['id'])
+    
+    # Use 'with' to ensure the file handle is closed before renaming
+    with io.FileIO(file_path, 'wb') as fh:
+        downloader = MediaIoBaseDownload(fh, request)
+        done = False
+        while not done:
+            status, done = downloader.next_chunk()
+            print(f"⬇️ 下载中: {int(status.progress() * 100)}%")
+
+    print(f"✅ 下载完成: {file_path}")
+
+    #copy files to ./hymn/lyrics
+    target_path = "./hymn/lyrics/" + file['name']
+    shutil.copy(file_path, target_path)
+    print(f"✅ 复制到: {target_path}")
+        
+    return file_path
+
 def download_file(service, file):
     if not os.path.exists(DOWNLOAD_FOLDER):
         os.makedirs(DOWNLOAD_FOLDER)
@@ -190,6 +239,11 @@ def convert_pdf_to_pptx(pdf_path):
 def main():
     creds = authenticate()
     service = build('drive', 'v3', credentials=creds)
+        
+    file = get_file_by_name(service, "hymn902.html")
+    download_html_file(service, file)
+    file = get_file_by_name(service, "hymn905.html")
+    download_html_file(service, file)
 
     # 1. 优先尝试查找 PPTX
     file = find_latest_pptx_file(service)
@@ -214,8 +268,8 @@ def main():
         print("❌ 文件路径无效")
         return
 
-    time.sleep(3)
-    open_chrome("https://tca.to/newhymn/display.html")
+    # time.sleep(3)
+    # open_chrome("https://tca.to/newhymn/display.html")
 
 
 if __name__ == '__main__':

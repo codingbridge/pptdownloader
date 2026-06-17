@@ -4,3 +4,8 @@ google-auth-httplib2
 pyautogui
 PyMuPDF
 python-pptx
+Flask==3.0.3
+Werkzeug==3.0.3
+pygetwindow==0.0.9
+pyautogui==0.9.54
+bcrypt==4.1.2

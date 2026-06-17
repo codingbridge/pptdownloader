@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hymnary Remote</title>
+    <style>
+        :root {
+            --primary: #3b82f6;
+            --primary-hover: #2563eb;
+            --bg: #f8fafc;
+            --card-bg: #ffffff;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --accent: #10b981;
+            --danger: #ef4444;
+            --shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+            --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--bg);
+            color: var(--text-main);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+            touch-action: manipulation;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 360px;
+            background: var(--card-bg);
+            padding: 24px;
+            border-radius: 20px;
+            box-shadow: var(--shadow-lg);
+        }
+
+        h2,
+        h3 {
+            margin-top: 0;
+            text-align: center;
+            color: var(--text-main);
+            font-weight: 700;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            margin-bottom: 16px;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            font-size: 16px;
+            box-sizing: border-box;
+            transition: all 0.2s;
+            text-align: center;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+
+        button {
+            cursor: pointer;
+            border: none;
+            border-radius: 12px;
+            font-weight: 600;
+            transition: all 0.2s;
+            user-select: none;
+        }
+
+        button:active {
+            transform: scale(0.95);
+        }
+
+        .btn-primary {
+            background-color: var(--primary);
+            color: white;
+            padding: 12px;
+            width: 100%;
+            font-size: 16px;
+        }
+
+        .btn-primary:hover {
+            background-color: var(--primary-hover);
+        }
+
+        #controlSection h3 {
+            font-size: 14px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 8px;
+        }
+
+        #currentNumDisplay {
+            font-size: 24px;
+            font-weight: 800;
+            text-align: center;
+            margin-bottom: 20px;
+            color: var(--primary);
+            min-height: 36px;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        #displayNum {
+            margin-bottom: 0;
+            font-size: 24px;
+            font-weight: bold;
+            flex: 1;
+        }
+
+        #sendButton {
+            width: 80px;
+            background-color: var(--accent);
+            color: white;
+            font-size: 16px;
+        }
+
+        .keypad-wrapper {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+
+        .presets {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            width: 70px;
+        }
+
+        .presets button {
+            flex: 1;
+            background: white;
+            border: 1px solid #e2e8f0;
+            color: var(--primary);
+            font-size: 14px;
+            font-weight: 800;
+            border-radius: 12px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.02);
+            transition: all 0.2s;
+        }
+
+        .presets button:active {
+            transform: scale(0.95);
+        }
+
+        .keypad {
+            flex: 1;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+        }
+
+        .keypad button {
+            padding: 16px;
+            font-size: 20px;
+            background-color: #f1f5f9;
+            color: var(--text-main);
+        }
+
+        .keypad button:hover {
+            background-color: #e2e8f0;
+        }
+
+        .keypad button.special {
+            background-color: #e2e8f0;
+            color: var(--text-muted);
+        }
+
+        .history-section {
+            margin-top: 20px;
+            border-top: 1px solid #f1f5f9;
+            padding-top: 20px;
+            display: none;
+            /* Only show when authenticated */
+        }
+
+        .history-title {
+            font-size: 12px;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            margin-bottom: 10px;
+        }
+
+        .history-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .history-item {
+            background: #f1f5f9;
+            padding: 4px 10px;
+            border-radius: 8px;
+            font-size: 14px;
+            color: var(--text-main);
+            font-weight: 600;
+        }
+
+        .history-time {
+            font-size: 10px;
+            color: var(--text-muted);
+            margin-left: 4px;
+            font-weight: normal;
+        }
+
+        .func-keys {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            margin-top: 24px;
+        }
+
+        .func-keys button {
+            padding: 18px 12px;
+            font-size: 13px;
+            font-weight: 700;
+            background: white;
+            border: 1px solid #e2e8f0;
+            color: var(--text-main);
+            border-radius: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.02);
+            transition: all 0.2s;
+        }
+
+        .func-keys button:hover {
+            background-color: var(--bg);
+            border-color: var(--primary);
+            color: var(--primary);
+            transform: translateY(-1px);
+        }
+
+        .func-keys button:active {
+            transform: translateY(1px);
+            box-shadow: none;
+        }
+
+        /* 
+        #loginStatus {
+            margin-top: 12px;
+            text-align: center;
+            font-size: 14px;
+            color: var(--danger);
+            min-height: 20px;
+        } */
+
+        #statusMessage {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.85);
+            color: white;
+            padding: 12px 24px;
+            border-radius: 50px;
+            font-size: 14px;
+            font-weight: 600;
+            z-index: 10000;
+            display: none;
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.2);
+            pointer-events: none;
+            transition: opacity 0.3s;
+        }
+
+        /* #logoutButton {
+            background: transparent;
+            color: var(--text-muted);
+            font-size: 12px;
+            width: 100%;
+            text-decoration: underline;
+        } */
+
+        /* .session-info {
+            font-size: 11px;
+            color: var(--text-muted);
+            text-align: center;
+            margin-top: 10px;
+        } */
+    </style>
+</head>
+
+<body>
+
+    <div id="statusMessage"></div>
+
+    <div class="container">
+        <!-- <div id="loginSection">
+        <h2>Hymnary Login</h2>
+        <input type="email" id="email" placeholder="Email" autocomplete="email">
+        <input type="password" id="password" placeholder="Password" autocomplete="current-password">
+        <button id="loginButton" class="btn-primary">Sign In</button>
+        <div id="loginStatus"></div>
+    </div> -->
+
+        <div id="controlSection" style="display:block;">
+            <h3>Now Displaying</h3>
+            <div id="currentNumDisplay"><span id="currentNum"></span></div>
+
+            <div class="input-group">
+                <input type="text" id="displayNum" maxlength="5" placeholder="000" inputmode="numeric">
+                <button id="sendButton">SEND</button>
+            </div>
+
+            <div class="keypad-wrapper">
+                <div class="presets">
+                    <button onclick="sendPreset('901')">聚會</button>
+                    <button onclick="sendPreset('902')">讀經</button>
+                    <button onclick="sendPreset('903')">擘餅</button>
+                    <button onclick="sendPreset('905')">信息</button>
+                </div>
+                <div class="keypad" id="keypad">
+                    <button>1</button><button>2</button><button>3</button>
+                    <button>4</button><button>5</button><button>6</button>
+                    <button>7</button><button>8</button><button>9</button>
+                    <button class="special">B</button><button>0</button><button class="special">Del</button>
+                </div>
+            </div>
+
+            <div class="func-keys">
+                <button onclick="sendScroll('top')">TOP</button>
+                <button onclick="sendScroll('up')">PAGE UP</button>
+                <button onclick="sendScroll('bottom')">BOTTOM</button>
+                <button onclick="sendScroll('down')">PAGE DOWN</button>
+            </div>
+
+            <div id="historySection" class="history-section">
+                <div class="history-title">Recent History</div>
+                <div id="historyList" class="history-list"></div>
+            </div>
+
+            <!-- <button id="logoutButton">Sign out of <span id="username"></span></button>
+        <div class="session-info">Session expires in 2 hours</div> -->
+        </div>
+    </div>
+
+    <script>
+        let lockToken = "";
+        let displayNum = document.getElementById('displayNum');
+        // let loginStatus = document.getElementById('loginStatus');
+        let currentNum = document.getElementById('currentNum');
+        // let username = document.getElementById('username');
+
+        /* function setLoginStatus(msg, color='var(--danger)'){ 
+            loginStatus.style.color=color; loginStatus.textContent=msg; 
+        } */
+
+        /*
+        document.getElementById('loginButton').addEventListener('click', async () => {
+            let email = document.getElementById('email').value;
+            let password = document.getElementById('password').value;
+            setLoginStatus('Authenticating...', 'var(--text-muted)');
+            
+            try {
+                let res = await fetch('authenticate.php', {
+                    credentials: 'same-origin',
+                    method:'POST',
+                    headers:{'Content-Type':'application/x-www-form-urlencoded'},
+                    body:`email=${encodeURIComponent(email)}&password=${encodeURIComponent(password)}`
+                });
+                let text = (await res.text()).trim();
+                if(text==='OK'){
+                    let lockRes = await fetch('lock.php',{
+                        credentials: 'same-origin',
+                        method:'POST',
+                        headers:{'Content-Type':'application/x-www-form-urlencoded'}
+                    });
+                    let lockText = (await lockRes.text()).trim();
+                    if(lockText.startsWith('OK:')){
+                        lockToken = lockText.split(':')[1];
+                        document.getElementById('loginSection').style.display='none';
+                        document.getElementById('controlSection').style.display='block';
+                        document.getElementById('historySection').style.display='block';
+                        username.textContent = email;
+                        setLoginStatus('');
+                        fetchHistory();
+                    } else {
+                        setLoginStatus(lockText); // Show error if lock failed
+                    }
+                } else{
+                    setLoginStatus(text);
+                }
+            } catch(e){ 
+                setLoginStatus('Network error occurred'); 
+            }
+        });
+        */
+        // Keypad logic
+        document.querySelectorAll('#keypad button').forEach(btn => {
+            btn.addEventListener('click', () => {
+                let val = btn.textContent;
+                if (val === 'Del') {
+                    displayNum.value = displayNum.value.slice(0, -1);
+                } else if (val === 'B') {
+                    if (displayNum.value.length > 0 && !displayNum.value.includes('B')) {
+                        displayNum.value += 'B';
+                    }
+                } else {
+                    // Don't allow 0 for the first character
+                    if (val === '0' && displayNum.value.length === 0) return;
+
+                    if (displayNum.value.length < 5) {
+                        displayNum.value += val;
+                        // Trigger input event to ensure cleanup
+                        displayNum.dispatchEvent(new Event('input'));
+                    }
+                }
+            });
+        });
+
+        displayNum.addEventListener('input', () => {
+            // Remove leading zeros
+            if (displayNum.value.startsWith('0')) {
+                displayNum.value = displayNum.value.replace(/^0+/, '');
+            }
+        });
+
+        displayNum.addEventListener("keydown", (e) => {
+            if (e.key === "Enter") { sendValue(); }
+            if (e.key === "ArrowUp") { e.preventDefault(); sendScroll("up"); }
+            if (e.key === "ArrowDown") { e.preventDefault(); sendScroll("down"); }
+        });
+
+        document.getElementById('sendButton').addEventListener('click', sendValue);
+
+        async function sendValue() {
+            let rawNum = displayNum.value.trim().toUpperCase();
+            if (!rawNum) return;
+
+            // Whitelist derived from actual files in /lyrics folder
+            const validHymns = new Set(["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "20B", "21", "22", "23", "24", "25", "26", "27", "28", "29", "30", "31", "32", "33", "33B", "34", "35", "36", "37", "38", "39", "40", "41", "42", "43", "44", "45", "46", "47", "48", "49", "50", "51", "52", "53", "54", "55", "56", "57", "58", "59", "60", "61", "62", "63", "64", "65", "66", "67", "68", "69", "70", "71", "72", "73", "74", "75", "76", "77", "78", "79", "80", "81", "82", "83", "84", "85", "86", "87", "88", "89", "90", "91", "92", "93", "94", "95", "96", "97", "98", "99", "100", "101", "102", "103", "104", "105", "106", "107", "108", "109", "110", "111", "112", "113", "114", "115", "116", "117", "118", "119", "120", "121", "122", "123", "124", "125", "126", "127", "128", "129", "130", "131", "132", "133", "134", "135", "136", "137", "138", "139", "140", "141", "142", "143", "144", "145", "146", "147", "148", "149", "150", "151", "152", "153", "154", "155", "156", "157", "158", "159", "160", "161", "162", "163", "164", "165", "166", "167", "168", "169", "170", "171", "172", "173", "174", "175", "176", "177", "178", "179", "180", "181", "182", "183", "184", "185", "185B", "186", "187", "188", "189", "190", "191", "192", "193", "194", "195", "196", "197", "198", "199", "200", "201", "202", "203", "204", "205", "206", "206B", "207", "208", "209", "210", "211", "212", "213", "214", "215", "216", "217", "218", "219", "220", "221", "222", "223", "224", "225", "226", "227", "228", "229", "230", "231", "232", "233", "234", "235", "236", "237", "238", "239", "240", "241", "242", "243", "244", "245", "245B", "246", "247", "248", "249", "250", "251", "252", "253", "254", "255", "256", "257", "258", "259", "260", "261", "262", "263", "264", "265", "266", "267", "268", "269", "270", "271", "272", "273", "274", "275", "276", "277", "278", "279", "280", "281", "282", "283", "284", "285", "286", "287", "288", "289", "290", "291", "292", "293", "294", "295", "296", "297", "298", "299", "300", "301", "302", "303", "304", "305", "306", "307", "308", "309", "310", "311", "312", "313", "314", "315", "316", "317", "318", "319", "320", "321", "322", "323", "324", "325", "326", "327", "328", "329", "330", "331", "332", "333", "334", "335", "336", "337", "338", "339", "340", "341", "342", "343", "344", "345", "346", "347", "348", "349", "350", "351", "352", "353", "354", "355", "356", "357", "358", "359", "360", "361", "362", "363", "364", "365", "366", "367", "368", "369", "370", "371", "372", "373", "374", "375", "376", "377", "378", "379", "380", "381", "382", "383", "384", "385", "386", "387", "388", "389", "390", "391", "392", "393", "394", "395", "396", "397", "398", "399", "400", "401", "402", "403", "404", "405", "406", "407", "408", "409", "410", "411", "412", "413", "414", "415", "416", "417", "418", "419", "420", "421", "422", "423", "424", "425", "426", "427", "428", "429", "430", "431", "432", "433", "434", "435", "436", "437", "438", "439", "440", "441", "442", "443", "444", "445", "446", "447", "448", "449", "450", "451", "452", "453", "454", "455", "456", "457", "458", "459", "460", "461", "462", "463", "464", "465", "466", "467", "468", "469", "470", "471", "472", "473", "474", "475", "476", "477", "478", "479", "480", "481", "482", "483", "484", "485", "486", "487", "488", "489", "490", "491", "492", "493", "494", "495", "496", "497", "498", "499", "500", "501", "502", "503", "504", "505", "506", "507", "508", "509", "510", "511", "512", "513", "514", "515", "516", "517", "518", "519", "520", "521", "522", "523", "524", "525", "526", "527", "528", "529", "530", "531", "532", "533", "534", "535", "536", "537", "538", "539", "540", "541", "542", "543", "544", "545", "546", "547", "548", "549", "550", "551", "552", "553", "554", "555", "556", "557", "558", "559", "560", "561", "562", "563", "564", "565", "566", "567", "568", "569", "570", "571", "572", "573", "574", "575", "576", "577", "578", "579", "580", "581", "582", "583", "584", "585", "586", "587", "588", "589", "590", "591", "592", "593", "594", "595", "596", "597", "598", "599", "600", "601", "602", "603", "604", "605", "606", "607", "608", "609", "610", "611", "612", "613", "614", "615", "616", "617", "618", "619", "620", "621", "622", "623", "624", "625", "626", "627", "628", "629", "630", "631", "632", "633", "634", "635", "636", "637", "638", "639", "640", "641", "642", "643", "644", "645", "646", "647", "648", "649", "650", "651", "652", "653", "654", "655", "656", "657", "658", "659", "660", "661", "662", "663", "664", "665", "666", "667", "668", "669", "670", "671", "672", "673", "674", "675", "676", "677", "678", "679", "680", "681", "682", "683", "684", "685", "686", "687", "688", "689", "690", "691", "692", "693", "694", "695", "696", "697", "698", "699", "700", "701", "702", "703", "704", "705", "706", "707", "708", "709", "710", "711", "712", "713", "714", "715", "716", "901", "902", "903", "905", "909"]);
+
+            if (!validHymns.has(rawNum)) {
+                showStatus('Hymn NOT found: ' + rawNum);
+                displayNum.value = '';
+                return;
+            }
+
+            let num = rawNum;
+
+            try {
+                let res = await fetch('set.php', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: `num=${encodeURIComponent(num)}`
+                });
+
+                if (res.status === 403 || !res.ok) {
+                    location.reload();
+                    return;
+                }
+
+                let text = (await res.text()).trim();
+                if (text === 'OK') {
+                    displayNum.value = '';
+                    currentNum.textContent = num; // Just show current one for cleaner look
+                    fetchHistory();
+                } else {
+                    location.reload();
+                }
+            } catch (e) {
+                location.reload();
+            }
+        }
+
+        async function fetchHistory() {
+            try {
+                let res = await fetch('history.json?' + Date.now());
+                if (!res.ok) return;
+                let history = await res.json();
+                let list = document.getElementById('historyList');
+                list.innerHTML = '';
+                history.forEach(item => {
+                    let div = document.createElement('div');
+                    div.className = 'history-item';
+                    div.innerHTML = `${item.num}<span class="history-time">${item.time}</span>`;
+                    div.onclick = () => { displayNum.value = item.num; };
+                    list.appendChild(div);
+                });
+            } catch (e) { }
+        }
+
+        async function sendScroll(direction) {
+            try {
+                await fetch('scroll.php', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: `direction=${encodeURIComponent(direction)}`
+                });
+            } catch (e) {
+                console.error('Scroll error:', e);
+            }
+        }
+
+        // document.getElementById('logoutButton').addEventListener('click', async ()=>{
+        //     try{
+        //         await fetch('unlock.php',{
+        //             method:'POST',
+        //             headers:{'Content-Type':'application/x-www-form-urlencoded'},
+        //             body:`token=${encodeURIComponent(lockToken)}`
+        //         });
+        //     } catch(e){}
+        //     location.reload();
+        // });
+
+        setInterval(async () => {
+            try {
+                let res = await fetch('keepalive.php', { method: 'POST' });
+                let text = (await res.text()).trim();
+                if (text !== "OK") location.reload();
+            } catch (e) { }
+        }, 120 * 60 * 1000);
+
+        function showStatus(msg) {
+            const el = document.getElementById('statusMessage');
+            el.innerText = msg;
+            el.style.display = 'block';
+            el.style.opacity = '1';
+            setTimeout(() => {
+                el.style.opacity = '0';
+                setTimeout(() => { el.style.display = 'none'; }, 300);
+            }, 3000);
+        }
+
+        function sendPreset(num) {
+            displayNum.value = num;
+            sendValue();
+        }
+    </script>
+
+</body>
+
+</html>

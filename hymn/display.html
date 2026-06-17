@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Display Lyrics</title>
+    <style>
+        #lyrics {
+            transition: opacity 0.5s ease-in-out;
+        }
+
+        .fade-out {
+            opacity: 0;
+        }
+
+        .fade-in {
+            opacity: 1;
+        }
+
+        #bg-title {
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: 1000;
+            font-size: 48px;
+            color: #FFD700;
+            /* Gold */
+            background: #0f172a;
+            /* rgba(0, 0, 0, 0.7); Dark background for readability */
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            pointer-events: none;
+            font-weight: 700;
+            transition: opacity 0.5s ease-in-out;
+            text-align: center;
+            width: 100%;
+            padding: 10px 0;
+        }
+
+        body {
+            font-family: "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+            background: #0f172a;
+            /* #121212; */
+            margin: 0;
+            padding-top: 50px;
+            /* Space for the fixed title */
+            color: #fff;
+            height: 100%;
+        }
+
+        #pdf {
+            width: 100vw;
+            height: 100vh;
+            border: none;
+        }
+
+        #bg-text {
+            display: none;
+        }
+
+        .cnt,
+        .cntchord {
+            display: block;
+            line-height: 1.15;
+            font-size: 85px;
+            text-align: center;
+        }
+
+        .verseorder {
+            font-size: 20px;
+        }
+
+        .en,
+        .enchord,
+        .verseSelector {
+            display: none !important;
+        }
+
+        span:not([class]) {
+            display: block;
+        }
+    </style>
+</head>
+
+<body>
+    <div id="bg-title"></div>
+    <div id="lyrics" class="fade-in">Loading...</div>
+    <script>
+        const lyricsDiv = document.getElementById('lyrics');
+        const bgTitle = document.getElementById('bg-title');
+        let lastDisplayNum = null;
+
+        async function fetchDisplayNum() {
+            try {
+                let res = await fetch('displaynum.txt?' + Date.now());
+                let text = (await res.text()).trim();
+                if (!text) return;
+                let displayNum = text.replace(/^0+/, '');
+                if (displayNum === lastDisplayNum) {
+                    checkScrollCommand();
+                    return;
+                }
+                lastDisplayNum = displayNum;
+
+                let filePath = './lyrics/hymn' + displayNum + '.html';
+                loadLyrics(filePath, displayNum);
+            } catch (e) {
+                console.error('Failed to fetch displaynum.txt', e);
+            }
+        }
+
+        async function loadLyrics(filePath, displayNum) {
+            try {
+                lyricsDiv.classList.remove('fade-in');
+                lyricsDiv.classList.add('fade-out');
+                bgTitle.classList.remove('fade-in');
+                bgTitle.classList.add('fade-out');
+
+                let res = await fetch(filePath);
+                let html;
+                let title = '';
+                if (res.ok) {
+                    html = await res.text();
+
+                    // Extract title and keep only Chinese characters
+                    const parser = new DOMParser();
+                    const doc = parser.parseFromString(html, 'text/html');
+                    let fullTitle = doc.querySelector('title')?.innerText || '';
+                    // Extract number from start and Chinese characters
+                    let numPart = fullTitle.match(/^\d+[\s.]*/)?.[0] || '';
+                    let chinesePart = (fullTitle.match(/[\u4e00-\u9fa5]+/g) || []).join('');
+                    title = (numPart + chinesePart).trim();
+
+                    // Fallback to displayNum if no title found in HTML
+                    if (!title) {
+                        title = displayNum;
+                    }
+
+                } else {
+                    html = `<p>File not found: ${filePath}</p>`;
+                    title = '';
+                }
+
+                setTimeout(() => {
+                    lyricsDiv.innerHTML = html;
+                    bgTitle.innerText = title;
+
+                    // Hide title for hymns 901-909
+                    const num = parseInt(displayNum);
+                    if (num >= 901 && num <= 909) {
+                        bgTitle.style.display = 'none';
+                        document.body.style.paddingTop = '0';
+                        document.body.style.paddingLeft = '50px';
+                        document.body.style.textAlign = 'left';
+                    } else {
+                        bgTitle.style.display = 'block';
+                        document.body.style.paddingTop = '50px';
+                        document.body.style.paddingLeft = '0';
+                        document.body.style.textAlign = 'center';
+                    }
+
+                    console.log('Hymn Title loaded:', title);
+                    lyricsDiv.classList.remove('fade-out');
+                    lyricsDiv.classList.add('fade-in');
+                    bgTitle.classList.remove('fade-out');
+                    bgTitle.classList.add('fade-in');
+                }, 300);
+
+                window.scrollTo(0, 0);
+
+            } catch (e) {
+                console.error('Failed to load lyrics', e);
+                lyricsDiv.innerHTML = `<p>Error loading file: ${filePath}</p>`;
+                lyricsDiv.classList.remove('fade-out');
+                lyricsDiv.classList.add('fade-in');
+            }
+        }
+
+        let lastCmdId = null;
+
+        async function checkScrollCommand() {
+            try {
+                const res = await fetch('scroll.txt?_=' + Date.now());
+                const data = await res.json();
+
+                if (!data || data.id === lastCmdId) return;
+                lastCmdId = data.id;
+
+                const cmd = data.cmd;
+                if (cmd === 'up') window.scrollBy({
+                    top: -480,
+                    left: 0,
+                    behavior: "smooth"
+                });
+                else if (cmd === 'down') window.scrollBy({
+                    top: 480,
+                    left: 0,
+                    behavior: "smooth"
+                });
+                else if (cmd === 'top') window.scrollBy({
+                    top: -100000,
+                    behavior: "smooth"
+                });
+                else if (cmd === 'bottom') window.scrollBy({
+                    top: 100000,
+                    behavior: "smooth"
+                });
+
+            } catch (e) {
+                // Silently fail if not JSON or other errors
+            }
+        }
+
+        setInterval(fetchDisplayNum, 100);
+        fetchDisplayNum();
+
+    </script>
+
+</body>
+
+</html>
